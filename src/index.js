@@ -1,6 +1,6 @@
 /**
  * SilentExpresser — Cloudflare Worker Companion
- * Main UI at /, API at /api/*, serial monitor at /serial or /api/serial
+ * Clean Virtual 16x2 LCD interface at / + backend API routes.
  */
 
 const MOODS = {
@@ -41,7 +41,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SilentExpresser — Virtual LCD Interface</title>
+<title>SilentExpresser — Virtual LCD</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -58,58 +58,134 @@ const HTML_PAGE = `<!DOCTYPE html>
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 24px 16px;
+    padding: 28px 16px;
   }
-  .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
-  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-  h1 { margin: 0; font-size: 22px; }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 { margin: 0; font-size: 24px; }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
   .pill {
-    font-size: 12px; background: #064e3b; color: #6ee7b7;
-    border: 1px solid #059669; padding: 4px 10px; border-radius: 999px;
+    font-size: 12px;
+    background: #064e3b;
+    color: #6ee7b7;
+    border: 1px solid #059669;
+    padding: 4px 10px;
+    border-radius: 999px;
   }
   .card {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 18px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
   }
-  .lcd-frame { background: #1f2937; border: 4px solid #475569; border-radius: 10px; padding: 16px; text-align: center; }
+  .lcd-frame {
+    background: #1f2937;
+    border: 4px solid #475569;
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+  }
   .lcd {
-    background: #a3e635; color: #14532d;
+    background: #a3e635;
+    color: #14532d;
     font-family: "Courier New", ui-monospace, monospace;
-    font-weight: 700; font-size: 24px; letter-spacing: 1px; line-height: 1.5;
-    padding: 14px 10px; border-radius: 6px; min-height: 88px;
-    display: flex; flex-direction: column; justify-content: center;
-    box-shadow: inset 0 2px 8px rgba(0,0,0,0.35);
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 1px;
+    line-height: 1.5;
+    padding: 16px 12px;
+    border-radius: 6px;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.35);
   }
-  .lcd .hint { font-size: 11px; font-weight: 400; color: #166534; margin-top: 6px; letter-spacing: 0; }
-  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 10px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .lcd .hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: #166534;
+    margin-top: 8px;
+    letter-spacing: 0;
+  }
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
   button.mood-btn {
-    background: #0f172a; color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 10px; font-size: 14px; font-weight: 600;
-    cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
   }
-  button.mood-btn:hover { border-color: var(--accent); background: #172554; }
-  button.mood-btn:active { transform: scale(0.97); }
+  button.mood-btn:hover {
+    border-color: var(--accent);
+    background: #172554;
+  }
+  button.mood-btn:active {
+    transform: scale(0.97);
+  }
   button.mood-btn.feel { border-left: 4px solid var(--accent); }
   button.mood-btn.need { border-left: 4px solid var(--amber); }
-  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 16px;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+  }
   .btn-secondary {
-    background: #334155; color: var(--text); border: 0; border-radius: 8px;
-    padding: 8px 12px; font-size: 13px; cursor: pointer;
+    background: #334155;
+    color: var(--text);
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
   }
-  .endpoint-list { display: grid; gap: 10px; }
-  .endpoint-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; flex-wrap: wrap;
+  .btn-secondary:hover { filter: brightness(1.15); }
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
   }
-  .endpoint-row code { color: #86efac; font-size: 13px; }
-  .endpoint-row span { color: var(--muted); font-size: 12px; }
-  .endpoint-row a {
-    color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600;
-  }
-  .endpoint-row a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -117,7 +193,7 @@ const HTML_PAGE = `<!DOCTYPE html>
   <header>
     <div>
       <h1>SilentExpresser</h1>
-      <div style="font-size:13px;color:#94a3b8;margin-top:4px;">
+      <div class="subtitle">
         Virtual 16×2 LCD &amp; Cloud Companion for the Arduino Communicator
       </div>
     </div>
@@ -148,31 +224,9 @@ const HTML_PAGE = `<!DOCTYPE html>
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="section-title">Cloud API Endpoints</h2>
-    <div class="endpoint-list">
-      <div class="endpoint-row">
-        <div><code>GET /api/moods</code><br><span>List all available feelings and needs</span></div>
-        <a href="/api/moods" target="_blank">Open Endpoint →</a>
-      </div>
-      <div class="endpoint-row">
-        <div><code>GET /api/express?mood=hungry</code><br><span>Get LCD lines as JSON</span></div>
-        <a href="/api/express?mood=hungry" target="_blank">Open Endpoint →</a>
-      </div>
-      <div class="endpoint-row">
-        <div><code>GET /api/serial?mood=hungry</code><br><span>Serial trace as JSON</span></div>
-        <a href="/api/serial?mood=hungry" target="_blank">Open Endpoint →</a>
-      </div>
-      <div class="endpoint-row">
-        <div><code>GET /serial?mood=hungry</code><br><span>Plain-text Arduino serial monitor output</span></div>
-        <a href="/serial?mood=hungry" target="_blank">Open Endpoint →</a>
-      </div>
-      <div class="endpoint-row">
-        <div><code>GET /health</code><br><span>Service health check</span></div>
-        <a href="/health" target="_blank">Open Endpoint →</a>
-      </div>
-    </div>
-  </section>
+  <footer>
+    SilentExpresser • Assistive Communication Companion
+  </footer>
 </div>
 
 <script>
@@ -273,8 +327,8 @@ export default {
       }
 
       const text =
-        "> GET /api/express?mood=" + mood + "\\n" +
-        "< HTTP " + (result.ok ? 200 : 400) + "\\n" +
+        "> GET /api/express?mood=" + mood + "\n" +
+        "< HTTP " + (result.ok ? 200 : 400) + "\n" +
         JSON.stringify(result, null, 2);
 
       return new Response(text, {
