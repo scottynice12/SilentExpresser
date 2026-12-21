@@ -1,18 +1,18 @@
 /**
  * SilentExpresser — Cloudflare Worker Companion
- * Serves the virtual 16x2 LCD interface + JSON API.
+ * Main UI at /, API at /api/*, serial monitor at /serial or /api/serial
  */
 
 const MOODS = {
-  happy:       { category: "feel",  label: "Happy",       line1: "I feel:",     line2: "Happy :)" },
-  sad:         { category: "feel",  label: "Sad",         line1: "I feel:",     line2: "Sad :(" },
-  tired:       { category: "feel",  label: "Tired",       line1: "I feel:",     line2: "Tired" },
-  anxious:     { category: "feel",  label: "Anxious",     line1: "I feel:",     line2: "Anxious" },
-  pain:        { category: "need",  label: "Pain",        line1: "I need:",     line2: "Pain Relief" },
-  hungry:      { category: "need",  label: "Hungry",      line1: "I need:",     line2: "Food" },
-  thirsty:     { category: "need",  label: "Thirsty",     line1: "I need:",     line2: "Water" },
-  bathroom:    { category: "need",  label: "Bathroom",    line1: "I need:",     line2: "Bathroom" },
-  help:        { category: "need",  label: "Help",        line1: "PLEASE:",     line2: "Need Help" },
+  happy:    { category: "feel", label: "Happy",    line1: "I feel:", line2: "Happy :)" },
+  sad:      { category: "feel", label: "Sad",      line1: "I feel:", line2: "Sad :(" },
+  tired:    { category: "feel", label: "Tired",    line1: "I feel:", line2: "Tired" },
+  anxious:  { category: "feel", label: "Anxious",  line1: "I feel:", line2: "Anxious" },
+  pain:     { category: "need", label: "Pain",     line1: "I need:", line2: "Pain Relief" },
+  hungry:   { category: "need", label: "Hungry",   line1: "I need:", line2: "Food" },
+  thirsty:  { category: "need", label: "Thirsty",  line1: "I need:", line2: "Water" },
+  bathroom: { category: "need", label: "Bathroom", line1: "I need:", line2: "Bathroom" },
+  help:     { category: "need", label: "Help",     line1: "PLEASE:", line2: "Need Help" },
 };
 
 function express(moodKey) {
@@ -50,7 +50,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --green: #22c55e;
     --amber: #f59e0b;
   }
   * { box-sizing: border-box; }
@@ -61,139 +60,56 @@ const HTML_PAGE = `<!DOCTYPE html>
     color: var(--text);
     padding: 24px 16px;
   }
-  .wrap {
-    max-width: 900px;
-    margin: 0 auto;
-    display: grid;
-    gap: 18px;
-  }
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+  .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   h1 { margin: 0; font-size: 22px; }
   .pill {
-    font-size: 12px;
-    background: #064e3b;
-    color: #6ee7b7;
-    border: 1px solid #059669;
-    padding: 4px 10px;
-    border-radius: 999px;
+    font-size: 12px; background: #064e3b; color: #6ee7b7;
+    border: 1px solid #059669; padding: 4px 10px; border-radius: 999px;
   }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
   }
-  .lcd-frame {
-    background: #1f2937;
-    border: 4px solid #475569;
-    border-radius: 10px;
-    padding: 16px;
-    text-align: center;
-  }
+  .lcd-frame { background: #1f2937; border: 4px solid #475569; border-radius: 10px; padding: 16px; text-align: center; }
   .lcd {
-    background: #a3e635;
-    color: #14532d;
+    background: #a3e635; color: #14532d;
     font-family: "Courier New", ui-monospace, monospace;
-    font-weight: 700;
-    font-size: 24px;
-    letter-spacing: 1px;
-    line-height: 1.5;
-    padding: 14px 10px;
-    border-radius: 6px;
-    min-height: 88px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    font-weight: 700; font-size: 24px; letter-spacing: 1px; line-height: 1.5;
+    padding: 14px 10px; border-radius: 6px; min-height: 88px;
+    display: flex; flex-direction: column; justify-content: center;
     box-shadow: inset 0 2px 8px rgba(0,0,0,0.35);
   }
-  .lcd .hint {
-    font-size: 11px;
-    font-weight: 400;
-    color: #166534;
-    margin-top: 6px;
-    letter-spacing: 0;
-  }
-  .section-title {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-    margin: 0 0 10px;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 10px;
-  }
+  .lcd .hint { font-size: 11px; font-weight: 400; color: #166534; margin-top: 6px; letter-spacing: 0; }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
   button.mood-btn {
-    background: #0f172a;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
   }
-  button.mood-btn:hover {
-    border-color: var(--accent);
-    background: #172554;
-  }
-  button.mood-btn:active {
-    transform: scale(0.97);
-  }
+  button.mood-btn:hover { border-color: var(--accent); background: #172554; }
+  button.mood-btn:active { transform: scale(0.97); }
   button.mood-btn.feel { border-left: 4px solid var(--accent); }
   button.mood-btn.need { border-left: 4px solid var(--amber); }
-  .controls {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 12px;
-  }
-  .toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--muted);
-    cursor: pointer;
-  }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
   .btn-secondary {
-    background: #334155;
-    color: var(--text);
-    border: 0;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-    cursor: pointer;
+    background: #334155; color: var(--text); border: 0; border-radius: 8px;
+    padding: 8px 12px; font-size: 13px; cursor: pointer;
   }
-  pre.monitor {
-    margin: 0;
-    background: #020617;
-    color: #86efac;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 12px;
-    overflow-x: auto;
-    min-height: 120px;
-    white-space: pre-wrap;
+  .endpoint-list { display: grid; gap: 10px; }
+  .endpoint-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; flex-wrap: wrap;
   }
-  .links a {
-    color: var(--accent);
-    text-decoration: none;
-    font-size: 13px;
-    margin-right: 14px;
+  .endpoint-row code { color: #86efac; font-size: 13px; }
+  .endpoint-row span { color: var(--muted); font-size: 12px; }
+  .endpoint-row a {
+    color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600;
   }
-  .links a:hover { text-decoration: underline; }
+  .endpoint-row a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -233,20 +149,33 @@ const HTML_PAGE = `<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <h2 class="section-title">Virtual Serial Monitor (Cloud API Response)</h2>
-    <pre class="monitor" id="serialLog">Waiting for first selection...</pre>
+    <h2 class="section-title">Cloud API Endpoints</h2>
+    <div class="endpoint-list">
+      <div class="endpoint-row">
+        <div><code>GET /api/moods</code><br><span>List all available feelings and needs</span></div>
+        <a href="/api/moods" target="_blank">Open Endpoint →</a>
+      </div>
+      <div class="endpoint-row">
+        <div><code>GET /api/express?mood=hungry</code><br><span>Get LCD lines as JSON</span></div>
+        <a href="/api/express?mood=hungry" target="_blank">Open Endpoint →</a>
+      </div>
+      <div class="endpoint-row">
+        <div><code>GET /api/serial?mood=hungry</code><br><span>Serial trace as JSON</span></div>
+        <a href="/api/serial?mood=hungry" target="_blank">Open Endpoint →</a>
+      </div>
+      <div class="endpoint-row">
+        <div><code>GET /serial?mood=hungry</code><br><span>Plain-text Arduino serial monitor output</span></div>
+        <a href="/serial?mood=hungry" target="_blank">Open Endpoint →</a>
+      </div>
+      <div class="endpoint-row">
+        <div><code>GET /health</code><br><span>Service health check</span></div>
+        <a href="/health" target="_blank">Open Endpoint →</a>
+      </div>
+    </div>
   </section>
-
-  <div class="links">
-    <a href="/api/moods" target="_blank">GET /api/moods</a>
-    <a href="/api/express?mood=thirsty" target="_blank">GET /api/express?mood=thirsty</a>
-    <a href="/health" target="_blank">GET /health</a>
-  </div>
 </div>
 
 <script>
-let moodsList = [];
-
 function speakText(text) {
   const enabled = document.getElementById('speakToggle').checked;
   if (!enabled || !('speechSynthesis' in window)) return;
@@ -263,42 +192,26 @@ function updateLCD(line1, line2) {
 
 function resetLCD() {
   updateLCD('SilentExpresser', 'Select a mood...');
-  document.getElementById('serialLog').textContent = 'LCD reset locally.';
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
 async function selectMood(key) {
-  const t0 = performance.now();
-  const url = '/api/express?mood=' + encodeURIComponent(key);
-  try {
-    const res = await fetch(url);
-    const data = await res.json();
-    const ms = (performance.now() - t0).toFixed(1);
-
-    if (data.ok) {
-      updateLCD(data.lcd.line1, data.lcd.line2);
-      speakText(data.lcd.line1 + ' ' + data.lcd.line2);
-    } else {
-      updateLCD('ERROR', 'Unknown mood');
-    }
-
-    document.getElementById('serialLog').textContent =
-      '> GET ' + url + '\\n' +
-      '< HTTP ' + res.status + ' (' + ms + ' ms)\\n' +
-      JSON.stringify(data, null, 2);
-  } catch (err) {
-    document.getElementById('serialLog').textContent = 'Fetch error: ' + err.message;
+  const res = await fetch('/api/express?mood=' + encodeURIComponent(key));
+  const data = await res.json();
+  if (data.ok) {
+    updateLCD(data.lcd.line1, data.lcd.line2);
+    speakText(data.lcd.line1 + ' ' + data.lcd.line2);
+  } else {
+    updateLCD('ERROR', 'Unknown mood');
   }
 }
 
 async function loadMoods() {
   const res = await fetch('/api/moods');
   const data = await res.json();
-  moodsList = data.moods || [];
-
   const grid = document.getElementById('buttonGrid');
   grid.innerHTML = '';
-  for (const item of moodsList) {
+  for (const item of (data.moods || [])) {
     const btn = document.createElement('button');
     btn.className = 'mood-btn ' + item.category;
     btn.textContent = item.label;
@@ -345,6 +258,29 @@ export default {
       }
       const result = express(mood);
       return Response.json(result, { status: result.ok ? 200 : 400 });
+    }
+
+    if (url.pathname === "/api/serial" || url.pathname === "/serial") {
+      const mood = url.searchParams.get("mood") || "hungry";
+      const result = express(mood);
+
+      if (url.pathname === "/api/serial") {
+        return Response.json({
+          request: "GET /api/express?mood=" + mood,
+          status: result.ok ? 200 : 400,
+          response: result,
+        });
+      }
+
+      const text =
+        "> GET /api/express?mood=" + mood + "\\n" +
+        "< HTTP " + (result.ok ? 200 : 400) + "\\n" +
+        JSON.stringify(result, null, 2);
+
+      return new Response(text, {
+        status: 200,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });
