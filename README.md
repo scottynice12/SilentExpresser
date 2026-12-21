@@ -1,4 +1,4 @@
-# 💬 SilentExpresser
+# 💬 SilentExpresser  
 
 > *Giving a voice to those who need it most, one expression at a time.*
 
