@@ -2,20 +2,10 @@
 
 > *Giving a voice to those who need it most, one expression at a time.*
 
-## 🌐 Live Demo & API Links
+## 🌐 Live Demo
 
-- **Virtual LCD Web Interface (No install needed):**  
+- **Virtual LCD Web Interface:**  
   https://silent-expresser.scotttran24.workers.dev/
-- **Mood List API:**  
-  https://silent-expresser.scotttran24.workers.dev/api/moods
-- **Express a Mood API:**  
-  https://silent-expresser.scotttran24.workers.dev/api/express?mood=hungry
-- **Serial Monitor Output (Plain Text):**  
-  https://silent-expresser.scotttran24.workers.dev/serial?mood=hungry
-- **Serial JSON Trace:**  
-  https://silent-expresser.scotttran24.workers.dev/api/serial?mood=hungry
-- **Health Check:**  
-  https://silent-expresser.scotttran24.workers.dev/health
 
 ---
 
@@ -31,71 +21,57 @@ Our mission is to prove that assistive technology doesn't have to be expensive, 
 
 ## 🔄 Before & After: How We Improved It
 
-| Stage | What It Was (Before) | How We Improved It (After) |
+| Stage | Before | After |
 | :--- | :--- | :--- |
-| **Access** | Only viewable by loading an Arduino simulation in Wokwi. | Added a live **Cloudflare Worker web interface** at `/` that anyone can open in a browser. |
-| **Input** | Analog potentiometer slider inside the Wokwi simulator. | Clickable **Feelings (Blue)** and **Needs (Amber)** button pad, plus browser **text-to-speech** ("Speak aloud"). |
-| **Cloud API** | No backend, no external endpoints. | Added JSON APIs (`/api/moods`, `/api/express`, `/api/serial`) and a plain-text `/serial` monitor output. |
+| **Access** | Only runnable inside the Wokwi Arduino simulator. | Added a live **Cloudflare Worker web interface** anyone can open in a browser. |
+| **Input** | Analog potentiometer slider in Wokwi. | Clean clickable **Feelings (Blue)** and **Needs (Amber)** buttons, plus optional **text-to-speech**. |
+| **Interface** | Simulator-only LCD. | Dedicated **Virtual 16×2 LCD** page that mirrors the physical screen (16 chars per line), with a Reset button. |
+| **Cloud Backend** | None. | Lightweight JSON API routes (`/api/moods`, `/api/express`) running serverless at the edge. |
 | **Deployment** | Manual copy-paste into Wokwi. | Automated CI/CD with **GitHub Actions + Wrangler** on every push to `main`. |
-| **Cost & Hosting** | Local browser simulation only. | Runs serverless on **Cloudflare Workers permanent free tier** (up to 100,000 requests/day, $0 cost). |
+| **Cost** | Local simulation only. | **Cloudflare Workers permanent free tier** (up to 100,000 requests/day, $0 cost). |
 
 ---
 
-## 🛠️ How It Works (Hardware & Cloud Logic)
+## 🛠️ How It Works
 
-### 1. Arduino Hardware Simulation (Original)
-- **Input:** A slide potentiometer acts as a mood-selector dial.
-- **Processing:** The Arduino Uno reads the analog voltage and maps it to a mood/need index.
-- **Output:** An I2C 16×2 LCD displays messages like `I feel: Happy` or `I need: Food`.
+### Hardware Simulation (Arduino Uno)
+- **Input:** Slide potentiometer mapped across mood/need slots.
+- **Processing:** Arduino reads the analog value and selects the matching message.
+- **Output:** I2C 16×2 LCD shows messages like `I feel: Happy : )` or `I need: Food`.
 
-### 2. Cloud Companion (New Upgrade)
-- **Frontend (`/`):** Mirrors the physical 16×2 LCD in the browser, limited to 16 characters per line.
-- **Buttons:** Lets the user pick between **Feelings** (`Happy`, `Sad`, `Tired`, `Anxious`) and **Needs** (`Pain`, `Hungry`, `Thirsty`, `Bathroom`, `Help`).
-- **Voice:** Optional browser speech synthesis reads the LCD lines aloud.
-- **API (`/api/*` & `/serial`):** Returns structured JSON or plain-text serial output so external apps or hardware can query the same logic.
-- **Auto-Deploy:** Every commit to `main` deploys automatically through GitHub Actions.
-
----
-
-## 🚀 How to Run It Online (No Hardware Required!)
-
-### Option A: Instant Cloud Web Interface (Fastest)
-1. Open the live interface:  
-   https://silent-expresser.scotttran24.workers.dev/
-2. Click any mood/need button (e.g., **Hungry**, **Help**, **Happy**).
-3. Watch the virtual 16×2 LCD update and check the API endpoint links at the bottom.
-4. Optionally check **"Speak aloud"** to hear the browser read the message.
-
-### Option B: Wokwi Arduino Hardware Simulation
-1. Head over to **[Wokwi.com](https://wokwi.com)**.
-2. Create a new **Arduino Uno** project.
-3. Replace `sketch.ino` with the code in this repository.
-4. Replace `diagram.json` with the layout in this repository.
-5. *(Optional)* In Wokwi's **Library Manager**, search for `LiquidCrystal_I2C` and install it.
-6. Click the green **Play** button and drag the virtual slider.
+### Cloud Companion (Web Interface)
+- **Virtual LCD (`/`):** Displays the same two-line, 16-character messages.
+- **Buttons:** Choose a feeling (`Happy`, `Sad`, `Tired`, `Anxious`) or need (`Pain`, `Hungry`, `Thirsty`, `Bathroom`, `Help`).
+- **Voice:** Optional checkbox uses the browser's speech synthesizer to read the message aloud.
+- **Backend:** The UI calls `/api/express?mood=...` behind the scenes to fetch the LCD text.
 
 ---
 
-## 📂 Project Files
+## 🔌 Cloud API Endpoints
 
-### Hardware / Simulation
-- **`sketch.ino`** — Arduino C++ firmware logic.
-- **`diagram.json`** — Wiring layout for Arduino Uno, I2C LCD, and potentiometer.
-- **`libraries.txt`** — Wokwi library list (`LiquidCrystal_I2C`).
+The Worker also exposes these endpoints if you want to connect external hardware, scripts, or apps:
 
-### Cloud Companion
-- **`src/index.js`** — Cloudflare Worker containing the virtual LCD interface, mood data, and API routes.
-- **`wrangler.toml`** — Cloudflare Worker project configuration.
-- **`.github/workflows/deploy.yml`** — GitHub Actions workflow that deploys the Worker on push to `main`.
+| Method | Endpoint | Description | Example |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Interactive Virtual 16×2 LCD web interface | [Open UI](https://silent-expresser.scotttran24.workers.dev/) |
+| `GET` | `/api/moods` | Returns JSON list of all available feelings and needs | [Open `/api/moods`](https://silent-expresser.scotttran24.workers.dev/api/moods) |
+| `GET` / `POST` | `/api/express?mood=hungry` | Returns the two LCD lines for a chosen mood (`mood` query param or JSON body `{ "mood": "hungry" }`) | [Open `/api/express?mood=hungry`](https://silent-expresser.scotttran24.workers.dev/api/express?mood=hungry) |
+| `GET` | `/api/serial?mood=hungry` | Returns a JSON wrapper describing the API call and LCD response | [Open `/api/serial?mood=hungry`](https://silent-expresser.scotttran24.workers.dev/api/serial?mood=hungry) |
+| `GET` | `/serial?mood=hungry` | Returns plain-text Arduino-style serial monitor output | [Open `/serial?mood=hungry`](https://silent-expresser.scotttran24.workers.dev/serial?mood=hungry) |
+| `GET` | `/health` | Service health check (`{"status":"ok"}`) | [Open `/health`](https://silent-expresser.scotttran24.workers.dev/health) |
 
----
+### Supported Mood Keys
+`happy`, `sad`, `tired`, `anxious`, `pain`, `hungry`, `thirsty`, `bathroom`, `help`
 
-## 🌱 Future Improvements
-
-We believe technology should always evolve to be more inclusive. Future goals for SilentExpresser include:
-- Expanding the emotional and physical vocabulary options.
-- Adding a buzzer/alarm feature for emergency **NEED HELP** states.
-- Connecting physical Arduino hardware directly to the Cloudflare `/api/express` endpoint so both simulator and cloud stay in sync.
-- Transitioning from a virtual simulation to a physical, wearable prototype using lightweight 3D printing.
-
-*Built with care to make the world a little more communicative.*
+### Example API Response (`/api/express?mood=hungry`)
+```json
+{
+  "ok": true,
+  "mood": "hungry",
+  "category": "need",
+  "label": "Hungry",
+  "lcd": {
+    "line1": "I need:",
+    "line2": "Food"
+  }
+}
